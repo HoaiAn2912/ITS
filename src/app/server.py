@@ -561,7 +561,7 @@ def make_handler(default_weights=None, hybrid_checkpoint=None):
                 out_path = RUN_DIR / f'vis_{Path(fname).stem}.jpg'
                 in_path.write_bytes(raw_body)
                 try:
-                    kwargs = dict(weights=default_weights, roi=roi, save_vis=out_path)
+                    kwargs = dict(weights=default_weights, roi=roi, save_vis=out_path, save_db=True, db_optional=True)
                     if hybrid_checkpoint:
                         kwargs['hybrid_checkpoint'] = hybrid_checkpoint
                     if preset:

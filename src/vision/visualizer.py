@@ -2,9 +2,9 @@ import cv2
 import numpy as np
 
 LEVEL_META = {
-    0: ('FREE FLOW', (70, 195, 65)),      # Green (BGR)
-    1: ('MODERATE', (0, 185, 255)),       # Amber (BGR)
-    2: ('CONGESTED', (55, 65, 235)),      # Red (BGR)
+    0: ('THONG THOANG', (70, 195, 65)),   # Green (BGR)
+    1: ('DONG DUC', (0, 185, 255)),       # Amber (BGR)
+    2: ('KET XE', (55, 65, 235)),         # Red (BGR)
 }
 
 CLASS_COLORS = {

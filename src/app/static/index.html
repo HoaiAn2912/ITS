@@ -67,7 +67,7 @@
       <label>Góc camera (Preset)</label>
       <select id="imgPreset">
         <option value="cctv">CCTV góc chéo (640px)</option>
-        <option value="drone">Drone góc cao 90° (960px)</option>
+        <option value="drone">Drone góc cao 90° (640px)</option>
       </select>
       <label>Chọn ảnh (.jpg, .png)</label>
       <input id="imgFile" type="file" accept=".jpg,.jpeg,.png" onchange="previewImageForRoi(this)" />
@@ -108,7 +108,7 @@
       <label>Góc camera (Preset)</label>
       <select id="vidPreset">
         <option value="cctv">CCTV cố định (ByteTrack • 640px)</option>
-        <option value="drone">Drone UIT-ADrone (BoT-SORT CMC • 960px)</option>
+        <option value="drone">Drone UIT-ADrone (BoT-SORT CMC • 640px)</option>
       </select>
       <label>Chọn video (.mp4, .avi, .mkv)</label>
       <input id="vidFile" type="file" accept=".mp4,.avi,.mkv,.mov" onchange="previewVideoForRoi(this)" />
@@ -248,7 +248,7 @@
   </section>
 </main>
 <script>
-const LABELS = {0: 'THÔNG THOÁNG (FREE FLOW)', 1: 'ĐÔNG ĐÚC (MODERATE)', 2: 'KẸT XE (CONGESTED)'};
+const LABELS = {0: 'THÔNG THOÁNG', 1: 'ĐÔNG ĐÚC', 2: 'KẸT XE'};
 const roiState = { img: { pts: [], bg: null }, vid: { pts: [], bg: null } };
 
 function switchTab(id, btn) {
@@ -264,6 +264,8 @@ function setupRoiCanvas(kind, imgObj) {
   canvas.width = 350;
   canvas.height = Math.max(160, Math.round(350 * (imgObj.height / Math.max(1, imgObj.width))));
   roiState[kind] = { pts: [], bg: imgObj };
+  document.getElementById(kind + 'Roi').value = '';
+  document.getElementById(kind + 'RoiInfo').textContent = 'Click lên khung hình để chấm ROI (tối thiểu 3 đỉnh)';
   redrawRoi(kind);
   canvas.onclick = (e) => {
     const r = canvas.getBoundingClientRect();
@@ -271,10 +273,14 @@ function setupRoiCanvas(kind, imgObj) {
     const ny = Number(((e.clientY - r.top) / r.height).toFixed(3));
     roiState[kind].pts.push([nx, ny]);
     redrawRoi(kind);
-    if (roiState[kind].pts.length >= 3) {
+    const n = roiState[kind].pts.length;
+    if (n >= 3) {
       document.getElementById(kind + 'Roi').value = JSON.stringify(roiState[kind].pts);
+      document.getElementById(kind + 'RoiInfo').textContent = `Đã chấm ${n} đỉnh ROI (hợp lệ)`;
+    } else {
+      document.getElementById(kind + 'Roi').value = '';
+      document.getElementById(kind + 'RoiInfo').textContent = `Đã chấm ${n}/3 đỉnh (cần ít nhất 3 đỉnh)`;
     }
-    document.getElementById(kind + 'RoiInfo').textContent = `Đã chấm ${roiState[kind].pts.length} đỉnh ROI`;
   };
 }
 
@@ -308,14 +314,18 @@ function clearRoi(kind) {
 
 function previewImageForRoi(input) {
   const f = input.files[0]; if (!f) return;
+  const objUrl = URL.createObjectURL(f);
   const img = new Image();
-  img.onload = () => setupRoiCanvas('img', img);
-  img.src = URL.createObjectURL(f);
+  img.onload = () => { URL.revokeObjectURL(objUrl); setupRoiCanvas('img', img); };
+  img.onerror = () => URL.revokeObjectURL(objUrl);
+  img.src = objUrl;
 }
 
 function previewVideoForRoi(input) {
   const f = input.files[0]; if (!f) return;
+  const objUrl = URL.createObjectURL(f);
   const fallbackServerPreview = async () => {
+    URL.revokeObjectURL(objUrl);
     try {
       const res = await fetch('/api/preview/video', { method: 'POST', headers: {'X-Filename': f.name}, body: f });
       const data = await res.json();
@@ -334,11 +344,12 @@ function previewVideoForRoi(input) {
     const tmp = document.createElement('canvas');
     tmp.width = v.videoWidth || 640; tmp.height = v.videoHeight || 360;
     tmp.getContext('2d').drawImage(v, 0, 0, tmp.width, tmp.height);
+    URL.revokeObjectURL(objUrl);
     const img = new Image();
     img.onload = () => setupRoiCanvas('vid', img);
     img.src = tmp.toDataURL('image/jpeg');
   };
-  v.src = URL.createObjectURL(f);
+  v.src = objUrl;
 }
 
 let cachedCameras = [];
@@ -488,27 +499,39 @@ function drawTimeline(pts) {
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, c.width, c.height);
   if (!pts.length) return;
-  const pad = 24, w = c.width - pad * 2, h = c.height - pad * 2;
+  const padL = 36, padR = 16, padT = 16, padB = 24;
+  const w = c.width - padL - padR, h = c.height - padT - padB;
   const colors = ['#22c55e', '#f59e0b', '#ef4444'];
+  const bw = w / pts.length;
   pts.forEach((p, i) => {
-    const x = pad + (i / Math.max(1, pts.length - 1)) * w;
-    const bw = Math.max(2, w / pts.length);
-    ctx.fillStyle = colors[p.congestion_level] + '33';
-    ctx.fillRect(x, pad, bw, h);
+    const x = padL + i * bw;
+    const lvl = p.congestion_level in colors ? p.congestion_level : 0;
+    ctx.fillStyle = colors[lvl] + '33';
+    ctx.fillRect(x, padT, Math.ceil(bw), h);
   });
   ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
   pts.forEach((p, i) => {
-    const x = pad + (i / Math.max(1, pts.length - 1)) * w;
-    const y = pad + h * (1 - Math.min(1, p.avg_occupancy * 2));
+    const x = padL + (i + 0.5) * bw;
+    const y = padT + h * (1 - Math.min(1, p.avg_occupancy * 2));
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
   ctx.stroke();
+  // Axis labels
+  ctx.fillStyle = '#94a3b8'; ctx.font = '11px system-ui, sans-serif';
+  ctx.fillText('50%', 4, padT + 10);
+  ctx.fillText('0%', 12, padT + h);
+  const startSec = Number(pts[0].t_sec || 0).toFixed(0) + 's';
+  const endSec = Number(pts[pts.length - 1].t_sec || 0).toFixed(1) + 's';
+  ctx.fillText(startSec, padL, c.height - 6);
+  ctx.fillText(endSec, Math.max(padL + 30, padL + w - 34), c.height - 6);
 }
 
 async function loadHistory() {
   const tbody = document.getElementById('histBody');
   try {
-    const data = await (await fetch('/api/history?limit=30')).json();
+    const res = await fetch('/api/history?limit=30');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     const items = data.items || [];
     tbody.innerHTML = items.map(it => {
       const s = it.summary || {};
