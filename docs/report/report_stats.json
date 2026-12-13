@@ -1,0 +1,460 @@
+{
+  "images_by_source_quality": [
+    {
+      "dataset_source": "archive_daytime",
+      "quality_status": "valid",
+      "cnt": 15396,
+      "aug_cnt": "236",
+      "rep_cnt": "15396"
+    },
+    {
+      "dataset_source": "archive_nighttime",
+      "quality_status": "valid",
+      "cnt": 33687,
+      "aug_cnt": "33687",
+      "rep_cnt": "16956"
+    },
+    {
+      "dataset_source": "archive_nighttime",
+      "quality_status": "blurry",
+      "cnt": 16,
+      "aug_cnt": "16",
+      "rep_cnt": "16"
+    },
+    {
+      "dataset_source": "archive_nighttime",
+      "quality_status": "duplicate",
+      "cnt": 171,
+      "aug_cnt": "171",
+      "rep_cnt": "171"
+    },
+    {
+      "dataset_source": "image_ds",
+      "quality_status": "valid",
+      "cnt": 339,
+      "aug_cnt": "0",
+      "rep_cnt": "339"
+    }
+  ],
+  "total_images": 49609,
+  "total_cameras": 32,
+  "vehicles_breakdown": [
+    {
+      "class_name": "motorbike",
+      "lighting_condition": "daytime",
+      "source": "yolo_archive",
+      "cnt": 131048
+    },
+    {
+      "class_name": "truck",
+      "lighting_condition": "daytime",
+      "source": "yolo_archive",
+      "cnt": 16161
+    },
+    {
+      "class_name": "car",
+      "lighting_condition": "daytime",
+      "source": "yolo_archive",
+      "cnt": 30111
+    },
+    {
+      "class_name": "bus",
+      "lighting_condition": "daytime",
+      "source": "yolo_archive",
+      "cnt": 5380
+    },
+    {
+      "class_name": "truck",
+      "lighting_condition": "nighttime",
+      "source": "yolo_archive",
+      "cnt": 8273
+    },
+    {
+      "class_name": "car",
+      "lighting_condition": "nighttime",
+      "source": "yolo_archive",
+      "cnt": 65692
+    },
+    {
+      "class_name": "motorbike",
+      "lighting_condition": "nighttime",
+      "source": "yolo_archive",
+      "cnt": 104435
+    },
+    {
+      "class_name": "bus",
+      "lighting_condition": "nighttime",
+      "source": "yolo_archive",
+      "cnt": 5806
+    },
+    {
+      "class_name": "car",
+      "lighting_condition": "unknown",
+      "source": "yolo_auto",
+      "cnt": 1689
+    },
+    {
+      "class_name": "truck",
+      "lighting_condition": "unknown",
+      "source": "yolo_auto",
+      "cnt": 633
+    },
+    {
+      "class_name": "bus",
+      "lighting_condition": "unknown",
+      "source": "yolo_auto",
+      "cnt": 374
+    },
+    {
+      "class_name": "motorbike",
+      "lighting_condition": "unknown",
+      "source": "yolo_auto",
+      "cnt": 860
+    },
+    {
+      "class_name": "motorbike",
+      "lighting_condition": "unknown",
+      "source": "manual",
+      "cnt": 47
+    },
+    {
+      "class_name": "truck",
+      "lighting_condition": "unknown",
+      "source": "manual",
+      "cnt": 6
+    }
+  ],
+  "total_annotations": 370515,
+  "congestion_breakdown": [
+    {
+      "congestion_level": 0,
+      "congestion_binary": 0,
+      "label_source": "rule_auto",
+      "cnt": 17104,
+      "avg_pcu": 2.95,
+      "avg_area": 0.0346,
+      "avg_veh": "5.57"
+    },
+    {
+      "congestion_level": 0,
+      "congestion_binary": 0,
+      "label_source": "manual_verified",
+      "cnt": 10,
+      "avg_pcu": 14.5,
+      "avg_area": 0.1673,
+      "avg_veh": "9.80"
+    },
+    {
+      "congestion_level": 1,
+      "congestion_binary": 0,
+      "label_source": "rule_auto",
+      "cnt": 24077,
+      "avg_pcu": 3.87,
+      "avg_area": 0.0564,
+      "avg_veh": "6.39"
+    },
+    {
+      "congestion_level": 1,
+      "congestion_binary": 0,
+      "label_source": "manual_verified",
+      "cnt": 2,
+      "avg_pcu": 22.0,
+      "avg_area": 0.1548,
+      "avg_veh": "15.00"
+    },
+    {
+      "congestion_level": 2,
+      "congestion_binary": 1,
+      "label_source": "rule_auto",
+      "cnt": 8226,
+      "avg_pcu": 11.91,
+      "avg_area": 0.1904,
+      "avg_veh": "14.70"
+    },
+    {
+      "congestion_level": 2,
+      "congestion_binary": 1,
+      "label_source": "manual_verified",
+      "cnt": 3,
+      "avg_pcu": 20.25,
+      "avg_area": 0.3695,
+      "avg_veh": "13.33"
+    }
+  ],
+  "label_percentiles": {
+    "count": 49422,
+    "pcu": {
+      "p25": 1.25,
+      "p50": 3.0,
+      "p75": 7.0,
+      "p90": 12.25,
+      "p99": 20.75,
+      "max": 48.25
+    },
+    "area": {
+      "p25": 0.0138,
+      "p50": 0.0412,
+      "p75": 0.1033,
+      "p90": 0.1799,
+      "p99": 0.348,
+      "max": 0.6326
+    },
+    "vehicles": {
+      "p25": 2.0,
+      "p50": 5.0,
+      "p75": 10.0,
+      "p90": 15.0,
+      "p99": 39.0,
+      "max": 64
+    }
+  },
+  "v1_full_splits": [
+    {
+      "split_name": "train",
+      "cnt": 22647
+    },
+    {
+      "split_name": "val",
+      "cnt": 4854
+    },
+    {
+      "split_name": "test",
+      "cnt": 4851
+    }
+  ],
+  "model_experiments": [
+    {
+      "experiment_id": 1,
+      "experiment_name": "mobilenet_v3_small_v1_test",
+      "backbone": "mobilenet_v3_small",
+      "split_version": "v1_test",
+      "eval_split": "test",
+      "accuracy": 0.6666666666666666,
+      "recall_sensitivity": 0.5,
+      "specificity": 0.7777777777777778,
+      "precision_score": 0.6,
+      "f1_score": 0.5454545454545454,
+      "roc_auc": 0.7345679012345679,
+      "created_at": "2026-11-28 13:33:42"
+    },
+    {
+      "experiment_id": 2,
+      "experiment_name": "mobilenet_v3_small_v1_full",
+      "backbone": "mobilenet_v3_small",
+      "split_version": "v1_full",
+      "eval_split": "test",
+      "accuracy": 0.5978148835291692,
+      "recall_sensitivity": 0.42873432155074115,
+      "specificity": 0.6351283341721188,
+      "precision_score": 0.2059145673603505,
+      "f1_score": 0.2782093969663337,
+      "roc_auc": 0.5511486004525424,
+      "created_at": "2026-11-28 14:18:58"
+    },
+    {
+      "experiment_id": 3,
+      "experiment_name": "mobilenet_v3_small_v1_test",
+      "backbone": "mobilenet_v3_small",
+      "split_version": "v1_test",
+      "eval_split": "test",
+      "accuracy": 0.4666666666666667,
+      "recall_sensitivity": 0.5555555555555556,
+      "specificity": 0.4074074074074074,
+      "precision_score": 0.38461538461538464,
+      "f1_score": 0.45454545454545453,
+      "roc_auc": 0.43415637860082307,
+      "created_at": "2026-11-28 15:09:09"
+    },
+    {
+      "experiment_id": 4,
+      "experiment_name": "mobilenet_v3_small_v1_test",
+      "backbone": "mobilenet_v3_small",
+      "split_version": "v1_test",
+      "eval_split": "test",
+      "accuracy": 0.4666666666666667,
+      "recall_sensitivity": 0.5555555555555556,
+      "specificity": 0.4074074074074074,
+      "precision_score": 0.38461538461538464,
+      "f1_score": 0.45454545454545453,
+      "roc_auc": 0.43415637860082307,
+      "created_at": "2026-11-28 15:16:50"
+    },
+    {
+      "experiment_id": 5,
+      "experiment_name": "mobilenet_v3_small_v1_test",
+      "backbone": "mobilenet_v3_small",
+      "split_version": "v1_test",
+      "eval_split": "test",
+      "accuracy": 0.4666666666666667,
+      "recall_sensitivity": 0.5555555555555556,
+      "specificity": 0.4074074074074074,
+      "precision_score": 0.38461538461538464,
+      "f1_score": 0.45454545454545453,
+      "roc_auc": 0.43415637860082307,
+      "created_at": "2026-11-28 15:17:03"
+    },
+    {
+      "experiment_id": 6,
+      "experiment_name": "mobilenet_v3_small_v1_test_qa_meta_01",
+      "backbone": "mobilenet_v3_small",
+      "split_version": "v1_test",
+      "eval_split": "test",
+      "accuracy": 0.6666666666666666,
+      "recall_sensitivity": 0.16666666666666666,
+      "specificity": 1.0,
+      "precision_score": 1.0,
+      "f1_score": 0.2857142857142857,
+      "roc_auc": 0.6172839506172839,
+      "created_at": "2026-12-02 22:44:03"
+    },
+    {
+      "experiment_id": 7,
+      "experiment_name": "hybrid_mlp_v1_full_seed42",
+      "backbone": "hybrid_mlp",
+      "split_version": "v1_full",
+      "eval_split": "test",
+      "accuracy": 0.9461966604823747,
+      "recall_sensitivity": 0.8722919042189282,
+      "specificity": 0.9625062908907901,
+      "precision_score": 0.8369803063457331,
+      "f1_score": 0.8542713567839196,
+      "roc_auc": 0.9853566425781262,
+      "created_at": "2026-12-11 11:54:52"
+    },
+    {
+      "experiment_id": 8,
+      "experiment_name": "hybrid_mlp_v1_full_feature_v1_20261211_seed42",
+      "backbone": "hybrid_mlp",
+      "split_version": "v1_full",
+      "eval_split": "test",
+      "accuracy": 0.9461966604823747,
+      "recall_sensitivity": 0.8722919042189282,
+      "specificity": 0.9625062908907901,
+      "precision_score": 0.8369803063457331,
+      "f1_score": 0.8542713567839196,
+      "roc_auc": 0.9853566425781262,
+      "created_at": "2026-12-11 12:02:24"
+    },
+    {
+      "experiment_id": 9,
+      "experiment_name": "hybrid_mlp_v1_full_feature_v1_snapshot_smoke_seed42",
+      "backbone": "hybrid_mlp",
+      "split_version": "v1_full",
+      "eval_split": "test",
+      "accuracy": 0.8985776128633272,
+      "recall_sensitivity": 0.9019384264538198,
+      "specificity": 0.8978359335681932,
+      "precision_score": 0.6608187134502924,
+      "f1_score": 0.7627772420443587,
+      "roc_auc": 0.9704587802472054,
+      "created_at": "2026-12-11 12:03:59"
+    },
+    {
+      "experiment_id": 10,
+      "experiment_name": "hybrid_mlp_v1_full_default_seed42",
+      "backbone": "hybrid_mlp",
+      "split_version": "v1_full",
+      "eval_split": "test",
+      "accuracy": 0.9461966604823747,
+      "recall_sensitivity": 0.8722919042189282,
+      "specificity": 0.9625062908907901,
+      "precision_score": 0.8369803063457331,
+      "f1_score": 0.8542713567839196,
+      "roc_auc": 0.9853566425781262,
+      "created_at": "2026-12-12 13:44:14"
+    }
+  ],
+  "inference_jobs": [
+    {
+      "input_type": "image",
+      "cnt": 2
+    },
+    {
+      "input_type": "video",
+      "cnt": 3
+    }
+  ],
+  "cnn_v1_full": {
+    "checkpoint": "outputs/checkpoints/v1_full/mobilenet_v3_small/best_model.pt",
+    "split_version": "v1_full",
+    "rule_version": "v1_pcu_area",
+    "eval_split": "test",
+    "n": 4851,
+    "metrics": {
+      "accuracy": 0.5978148835291692,
+      "recall_sensitivity": 0.42873432155074115,
+      "specificity": 0.6351283341721188,
+      "precision_score": 0.2059145673603505,
+      "f1_score": 0.2782093969663337,
+      "roc_auc": 0.5511486004525424,
+      "confusion_matrix": {
+        "tn": 2524,
+        "fp": 1450,
+        "fn": 501,
+        "tp": 376
+      }
+    },
+    "breakdown": {
+      "daytime": {
+        "accuracy": 0.642702468601126,
+        "recall_sensitivity": 0.22448979591836735,
+        "specificity": 0.7700564971751412,
+        "precision_score": 0.22916666666666666,
+        "f1_score": 0.2268041237113402,
+        "roc_auc": 0.5348626353468968,
+        "confusion_matrix": {
+          "tn": 1363,
+          "fp": 407,
+          "fn": 418,
+          "tp": 121
+        }
+      },
+      "nighttime": {
+        "accuracy": 0.5570416994492525,
+        "recall_sensitivity": 0.7544378698224852,
+        "specificity": 0.5267695099818511,
+        "precision_score": 0.19645608628659475,
+        "f1_score": 0.3117359413202934,
+        "roc_auc": 0.7063347705623987,
+        "confusion_matrix": {
+          "tn": 1161,
+          "fp": 1043,
+          "fn": 83,
+          "tp": 255
+        }
+      }
+    },
+    "limitation": "v1_pcu_area is a single-frame density proxy, not verified future congestion"
+  },
+  "hybrid_v1_full": {
+    "checkpoint": "D:\\Master\\ITS\\outputs\\checkpoints\\v1_full\\hybrid_mlp\\best_hybrid.pt",
+    "split_version": "v1_full",
+    "rule_version": "v1_pcu_area",
+    "train_samples": 22647,
+    "val_samples": 4854,
+    "epochs": 25,
+    "seed": 42,
+    "val_macro_f1": 0.7948,
+    "test_accuracy_3class": 0.7811,
+    "test_macro_f1_3class": 0.7934,
+    "test_binary_congested": {
+      "accuracy": 0.9461966604823747,
+      "recall_sensitivity": 0.8722919042189282,
+      "specificity": 0.9625062908907901,
+      "precision_score": 0.8369803063457331,
+      "f1_score": 0.8542713567839196,
+      "roc_auc": 0.9853566425781262,
+      "confusion_matrix": {
+        "tn": 3825,
+        "fp": 149,
+        "fn": 112,
+        "tp": 765
+      }
+    }
+  },
+  "videos_installed": {
+    "train": 12,
+    "test": 4,
+    "drone": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "manifest": "data/processed/manifests/v1_test/test.csv",
+  "gt_dir": null,
+  "note": "Recall is reported only with supplied human-verified boxes; timing includes detection and preprocessing.",
+  "results": [
+    {
+      "weights": "D:\\Master\\ITS\\yolo11n.pt",
+      "images": 2,
+      "detected_vehicles": 15,
+      "mean_vehicles_per_image": 7.5,
+      "mean_ms_per_image": 131.06524999966496,
+      "night_recall_iou_0_5": null,
+      "night_gt_boxes": null
+    }
+  ],
+  "report_json": "D:\\Master\\ITS\\outputs\\reports\\detector_benchmark_20261211T051427Z_2bd2119e.json",
+  "report_markdown": "D:\\Master\\ITS\\outputs\\reports\\detector_benchmark_20261211T051427Z_2bd2119e.md"
+}

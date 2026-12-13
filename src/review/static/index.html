@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kiểm duyệt nhãn ảnh · ITS</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/boxes.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><span class="eyebrow">ITS · HUMAN REVIEW</span><h1>Kiểm duyệt nhãn ảnh</h1></div>
+    <div class="topnote">Ảnh tĩnh · kiểm duyệt nhãn và khung xe<br><small>Không suy ra dự báo tương lai từ một ảnh</small></div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <h2>Danh sách ảnh</h2>
+        <label>Nguồn ảnh<select id="source"><option value="image_ds">DS thực tế</option><option value="archive_daytime">Archive ban ngày</option><option value="archive_nighttime">Archive ban đêm</option><option value="all">Tất cả</option></select></label>
+        <label>Trạng thái<select id="status"><option value="pending">Chưa duyệt</option><option value="verified">Đã duyệt</option><option value="all">Tất cả</option></select></label>
+        <div id="count" class="count" aria-live="polite">Đang tải…</div>
+      </div>
+      <div id="items" class="items" role="listbox" aria-label="Ảnh cần kiểm duyệt"></div>
+      <div class="pager"><button id="prev-page" type="button">← Trước</button><span id="page">1</span><button id="next-page" type="button">Sau →</button></div>
+    </aside>
+    <section class="workspace">
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+      <div id="empty" class="empty">Chọn một ảnh từ danh sách để bắt đầu.</div>
+      <div id="detail" hidden>
+        <div class="detail-head"><div><span id="source-tag" class="tag"></span><h2 id="filename"></h2><p id="meta"></p></div><span id="saved-status" class="tag"></span></div>
+        <div class="viewer"><canvas id="image" aria-label="Ảnh giao thông; kéo trên ảnh để vẽ khung xe mới"></canvas><div id="image-error" hidden>Không tải được ảnh. Vui lòng kiểm tra dữ liệu nguồn.</div></div>
+        <label class="box-toggle"><input type="checkbox" id="show-boxes" checked> Hiện khung xe đã có <span id="box-count"></span></label>
+        <div id="metrics-stale" class="stale" hidden>Đã thay đổi khung xe. PCU, diện tích và nhãn proxy hiện tại có thể cũ; chạy <code>python -m src.cli compute-labels</code> sau khi hoàn tất chỉnh khung, trước khi tạo split mới. Nhãn ảnh đã xác nhận thủ công được giữ nguyên.</div>
+        <form id="box-form" class="box-form"><div><h3>Vẽ thêm khung xe</h3><p>Chọn loại xe rồi kéo từ góc này sang góc đối diện trên ảnh. Khung viền trắng là bản nháp; khung đang có chỉ để tham khảo.</p></div><label>Loại xe<select id="box-class"><option value="0">Xe máy</option><option value="1">Ô tô con</option><option value="2">Xe buýt</option><option value="3">Xe tải</option></select></label><div class="box-actions"><button id="clear-box" type="button">Bỏ khung nháp</button><button id="save-box" type="submit" disabled>Lưu khung mới</button></div><div id="draft-info" class="draft-info">Chưa có khung nháp</div></form>
+        <div id="manual-boxes" class="manual-boxes"></div>
+        <div class="review-grid">
+          <div class="context"><h3>Thông tin nhãn hiện tại</h3><dl><dt>Mức hiện tại</dt><dd id="current-level"></dd><dt>PCU</dt><dd id="pcu"></dd><dt>Diện tích bbox</dt><dd id="area"></dd><dt>Người duyệt</dt><dd id="verified-by"></dd></dl><p>PCU và các khung xe chỉ là gợi ý từ quy tắc/YOLO. Hãy đánh giá trực tiếp nội dung ảnh.</p></div>
+          <form id="review-form" class="form"><h3>Nhãn do bạn xác nhận</h3><label class="field">Tên người duyệt<input id="reviewer" maxlength="64" autocomplete="name" required placeholder="Nhập tên người duyệt"></label><fieldset><legend>Chọn mức quan sát được</legend><label class="choice"><input type="radio" name="level" value="0"><span><strong>0 · Thông thoáng</strong><small>Mật độ thấp, lưu thông tương đối thoáng</small></span></label><label class="choice"><input type="radio" name="level" value="1"><span><strong>1 · Đông đúc</strong><small>Nhiều phương tiện, chưa đến mức đông đặc</small></span></label><label class="choice"><input type="radio" name="level" value="2"><span><strong>2 · Đông đặc</strong><small>Mật độ rất cao trong vùng quan sát</small></span></label></fieldset><label class="confirm"><input type="checkbox" id="confirmed"> Tôi đã xem ảnh và tự xác nhận nhãn cấp ảnh này.</label><button class="save" type="submit">Lưu nhãn đã kiểm duyệt</button><p class="hint">Mức 2 → nhãn nhị phân 1; mức 0/1 → nhãn nhị phân 0. Lưu sẽ ghi <code>manual_verified</code> vào MySQL.</p></form>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+[
+  {
+    "weights": "yolo11n.pt",
+    "imgsz": 640,
+    "samples": 10,
+    "mean_ms": 338.3,
+    "p50_ms": 168.1,
+    "p95_ms": 995.0,
+    "fps_est": 2.96,
+    "detections_daytime": 40,
+    "detections_nighttime": 26,
+    "motorbikes_nighttime": 0
+  },
+  {
+    "weights": "D:\\Master\\ITS\\yolo11n.onnx",
+    "imgsz": 640,
+    "samples": 10,
+    "mean_ms": 206.2,
+    "p50_ms": 194.5,
+    "p95_ms": 308.8,
+    "fps_est": 4.85,
+    "detections_daytime": 42,
+    "detections_nighttime": 29,
+    "motorbikes_nighttime": 0
+  }
+]

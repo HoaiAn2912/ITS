@@ -1,0 +1,39 @@
+# Secrets & local environment
+.env
+.venv/
+.vscode/
+
+# Python caches & temporary runs
+__pycache__/
+*.pyc
+*.pyo
+runs/
+
+# Heavy raw & intermediate datasets (keep read-only locally / Google Drive)
+/train.json
+/test.json
+data/archive/
+data/image/
+data/uit_adrone/
+data/processed/
+data/videos/train/
+data/videos/test/*
+!data/videos/test/highway_mini.mp4
+data/videos/*.mp4
+
+# Outputs (exclude transient runs; keep primary trained demo weights & reports)
+outputs/*
+!outputs/weights/
+outputs/weights/*
+!outputs/weights/yolo11s_vn_traffic.onnx
+!outputs/checkpoints/
+outputs/checkpoints/*
+!outputs/checkpoints/v1_full/
+outputs/checkpoints/v1_full/*
+!outputs/checkpoints/v1_full/hybrid_mlp/
+outputs/checkpoints/v1_full/hybrid_mlp/*
+!outputs/checkpoints/v1_full/hybrid_mlp/default/
+outputs/checkpoints/v1_full/hybrid_mlp/default/*
+!outputs/checkpoints/v1_full/hybrid_mlp/default/best_hybrid.pt
+!outputs/reports/
+outputs/reports/*.png

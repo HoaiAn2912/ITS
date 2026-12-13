@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ITS — Nhận Biết Kẹt Xe Qua Ảnh & Video</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --muted:#94a3b8; --text:#f8fafc; --accent:#38bdf8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--text); }
+  header { padding:18px 28px; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { margin:0; font-size:20px; }
+  .tabs { display:flex; gap:10px; padding:16px 28px 0; }
+  .tab { background:var(--card); color:var(--muted); border:1px solid #334155; padding:10px 18px; border-radius:8px; cursor:pointer; font-weight:600; }
+  .tab.active { background:var(--accent); color:#0f172a; border-color:var(--accent); }
+  main { padding:20px 28px; max-width:1320px; margin:0 auto; }
+  .panel { display:none; grid-template-columns:390px 1fr; gap:20px; }
+  .panel.active { display:grid; }
+  .panel.full.active { display:block; }
+  .card { background:var(--card); border:1px solid #334155; border-radius:12px; padding:18px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 6px; }
+  input[type="file"], input[type="number"], select, textarea { width:100%; background:#0f172a; color:var(--text); border:1px solid #475569; border-radius:8px; padding:8px; }
+  button.primary { width:100%; margin-top:14px; background:var(--accent); color:#0f172a; border:none; border-radius:8px; padding:11px; font-weight:700; cursor:pointer; }
+  button.secondary { background:#334155; color:var(--text); border:none; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:12px; }
+  button.primary:disabled { opacity:.5; cursor:not-allowed; }
+  .row-btns { display:flex; gap:8px; margin-top:6px; }
+  .badge { display:inline-block; padding:5px 12px; border-radius:999px; font-weight:700; font-size:13px; }
+  .lvl-0 { background:rgba(34,197,94,.2); color:var(--green); border:1px solid var(--green); }
+  .lvl-1 { background:rgba(245,158,11,.2); color:var(--amber); border:1px solid var(--amber); }
+  .lvl-2 { background:rgba(239,68,68,.2); color:var(--red); border:1px solid var(--red); }
+  .grid-kpi { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0; }
+  .kpi { background:#0f172a; border-radius:8px; padding:10px; text-align:center; }
+  .kpi .v { font-size:20px; font-weight:700; }
+  .kpi .k { font-size:12px; color:var(--muted); }
+  .media-box img, .media-box video { width:100%; border-radius:8px; border:1px solid #334155; background:#000; }
+  canvas.roi-canvas { width:100%; border-radius:8px; border:1px dashed var(--accent); background:#0f172a; cursor:crosshair; margin-top:8px; display:none; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; }
+  th, td { padding:8px; border-bottom:1px solid #334155; text-align:left; }
+  tr.clickable { cursor:pointer; }
+  tr.clickable:hover { background:#0f172a; }
+  canvas#timelineChart { width:100%; height:180px; background:#0f172a; border-radius:8px; margin-top:12px; }
+  .fig-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:14px; }
+  .fig-grid img { width:100%; border-radius:8px; border:1px solid #334155; background:#fff; }
+  .progress-wrap { width:100%; height:22px; background:#0f172a; border:1px solid #475569; border-radius:999px; overflow:hidden; margin:12px 0; }
+  .progress-bar { height:100%; width:0%; background:linear-gradient(90deg,#0284c7,#22c55e); transition:width .35s ease; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; }
+  pre.train-log { background:#020617; border:1px solid #334155; border-radius:8px; padding:12px; height:220px; overflow:auto; font-size:12px; color:#cbd5e1; white-space:pre-wrap; }
+  @media (max-width: 900px) { .panel.active { grid-template-columns:1fr; } .grid-kpi { grid-template-columns:repeat(2,1fr); } .fig-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>ITS — Hệ Thống Nhận Biết Kẹt Xe (Ảnh & Video)</h1>
+  <span style="color:var(--muted);font-size:13px;">YOLO11 • ByteTrack / BoT-SORT • CCTV & Drone</span>
+</header>
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('img', this)">Phân tích Ảnh</button>
+  <button class="tab" onclick="switchTab('vid', this)">Phân tích Video</button>
+  <button class="tab" onclick="switchTab('hist', this); loadHistory();">Lịch sử MySQL</button>
+  <button class="tab" onclick="switchTab('rep', this); loadReportData();">Report Data</button>
+  <button class="tab" onclick="switchTab('train', this); loadTrainJobs();">Train lại (%)</button>
+</div>
+<main>
+  <!-- TAB 1: IMAGE -->
+  <section id="tab-img" class="panel active">
+    <div class="card">
+      <h3 style="margin-top:0;">Tải ảnh giao thông</h3>
+      <label>Góc camera (Preset)</label>
+      <select id="imgPreset">
+        <option value="cctv">CCTV góc chéo (640px)</option>
+        <option value="drone">Drone góc cao 90° (960px)</option>
+      </select>
+      <label>Chọn ảnh (.jpg, .png)</label>
+      <input id="imgFile" type="file" accept=".jpg,.jpeg,.png" onchange="previewImageForRoi(this)" />
+      <canvas id="imgRoiCanvas" class="roi-canvas"></canvas>
+      <div class="row-btns">
+        <button class="secondary" type="button" onclick="clearRoi('img')">Xóa ROI</button>
+        <button class="secondary" type="button" onclick="saveRoiToCamera('img')">Lưu ROI vào MySQL</button>
+        <span id="imgRoiInfo" style="font-size:12px;color:var(--muted);align-self:center;">Click lên ảnh để chấm ROI</span>
+      </div>
+      <label>Nạp/Lưu ROI theo Camera MySQL (tùy chọn)</label>
+      <select id="imgCamSelect" onchange="applyCameraRoi('img', this.value)"><option value="">-- Không chọn camera --</option></select>
+      <textarea id="imgRoi" rows="2" style="margin-top:8px;" placeholder="ROI JSON tự sinh khi click ảnh (để trống = mặc định)"></textarea>
+      <button id="btnImg" class="primary" onclick="runImage()">Phân tích Ảnh</button>
+      <div id="imgMsg" style="margin-top:10px;color:var(--muted);font-size:13px;"></div>
+    </div>
+    <div class="card">
+      <div id="imgResultEmpty" style="color:var(--muted);">Chưa có kết quả. Hãy chọn ảnh, chấm vùng lòng đường ROI (tùy chọn) và bấm Phân tích.</div>
+      <div id="imgResult" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="imgBadge" class="badge"></span>
+          <span id="imgMeta" style="color:var(--muted);font-size:13px;"></span>
+        </div>
+        <div class="grid-kpi">
+          <div class="kpi"><div class="v" id="iTotal">0</div><div class="k">Tổng xe trong ROI</div></div>
+          <div class="kpi"><div class="v" id="iPcu">0</div><div class="k">Điểm PCU</div></div>
+          <div class="kpi"><div class="v" id="iOcc">0%</div><div class="k">Độ phủ lòng đường</div></div>
+          <div class="kpi"><div class="v" id="iProb">0%</div><div class="k">Điểm kẹt xe</div></div>
+        </div>
+        <div class="media-box"><img id="imgVis" alt="Annotated result" /></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: VIDEO -->
+  <section id="tab-vid" class="panel">
+    <div class="card">
+      <h3 style="margin-top:0;">Tải video giao thông</h3>
+      <label>Góc camera (Preset)</label>
+      <select id="vidPreset">
+        <option value="cctv">CCTV cố định (ByteTrack • 640px)</option>
+        <option value="drone">Drone UIT-ADrone (BoT-SORT CMC • 960px)</option>
+      </select>
+      <label>Chọn video (.mp4, .avi, .mkv)</label>
+      <input id="vidFile" type="file" accept=".mp4,.avi,.mkv,.mov" onchange="previewVideoForRoi(this)" />
+      <canvas id="vidRoiCanvas" class="roi-canvas"></canvas>
+      <div class="row-btns">
+        <button class="secondary" type="button" onclick="clearRoi('vid')">Xóa ROI đã vẽ</button>
+        <span id="vidRoiInfo" style="font-size:12px;color:var(--muted);align-self:center;">Click frame đầu để chấm ROI</span>
+      </div>
+      <textarea id="vidRoi" rows="2" style="margin-top:8px;" placeholder="ROI JSON tự sinh khi click frame (để trống = mặc định)"></textarea>
+      <label>Tốc độ lấy mẫu (FPS)</label>
+      <input id="vidFps" type="number" value="5" min="1" max="15" step="1" />
+      <label>Ngưỡng xác nhận kẹt xe liên tục (giây)</label>
+      <input id="vidConfirm" type="number" value="15" min="2" max="120" step="1" />
+      <button id="btnVid" class="primary" onclick="runVideo()">Phân tích Video</button>
+      <div id="vidMsg" style="margin-top:10px;color:var(--muted);font-size:13px;"></div>
+    </div>
+    <div class="card">
+      <div id="vidResultEmpty" style="color:var(--muted);">Chưa có kết quả. Hãy chọn video và bấm Phân tích.</div>
+      <div id="vidResult" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="vidBadge" class="badge"></span>
+          <span id="vidMeta" style="color:var(--muted);font-size:13px;"></span>
+        </div>
+        <div class="grid-kpi">
+          <div class="kpi"><div class="v" id="vPcu">0</div><div class="k">PCU trung bình</div></div>
+          <div class="kpi"><div class="v" id="vOcc">0%</div><div class="k">Độ phủ TB</div></div>
+          <div class="kpi"><div class="v" id="vSpd">0</div><div class="k">Tốc độ (h/s)</div></div>
+          <div class="kpi"><div class="v" id="vFlow">0</div><div class="k">Lưu lượng (xe/p)</div></div>
+        </div>
+        <div class="media-box"><video id="vidVis" controls></video></div>
+        <h4 style="margin:14px 0 4px;">Diễn biến độ phủ & trạng thái theo thời gian (bấm dòng sự kiện để tua video)</h4>
+        <canvas id="timelineChart" width="800" height="180"></canvas>
+        <table>
+          <thead><tr><th>Bắt đầu (s)</th><th>Kết thúc (s)</th><th>Mức độ</th><th>PCU TB</th><th>Độ phủ</th><th>Xe dừng</th></tr></thead>
+          <tbody id="eventBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: HISTORY -->
+  <section id="tab-hist" class="panel full">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">Lịch sử phân tích đã lưu trong MySQL (inference_jobs)</h3>
+        <button class="secondary" onclick="loadHistory()">Làm mới</button>
+      </div>
+      <table>
+        <thead><tr><th>Job ID</th><th>Loại</th><th>Tệp nguồn</th><th>Mô hình</th><th>Trạng thái</th><th>Thời gian</th><th>Kết quả</th></tr></thead>
+        <tbody id="histBody"><tr><td colspan="7" style="color:var(--muted);">Đang tải...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: REPORT DATA -->
+  <section id="tab-rep" class="panel full">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <h3 style="margin:0;">Báo cáo Khai thác Dữ liệu & Thực nghiệm AI (MySQL Live)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnRefreshRep" class="secondary" onclick="refreshReportData()">Làm mới số liệu & Biểu đồ</button>
+          <span id="repDownloads" style="display:flex;gap:8px;"></span>
+        </div>
+      </div>
+      <div id="repMsg" style="margin-top:8px;font-size:13px;color:var(--muted);"></div>
+      <div class="grid-kpi">
+        <div class="kpi"><div class="v" id="rImgs">-</div><div class="k">Tổng ảnh trong MySQL</div></div>
+        <div class="kpi"><div class="v" id="rBoxes">-</div><div class="k">Tổng BBox phương tiện</div></div>
+        <div class="kpi"><div class="v" id="rVids">-</div><div class="k">Kho Video (train/test)</div></div>
+        <div class="kpi"><div class="v" id="rJobs">-</div><div class="k">Lần phân tích (Jobs)</div></div>
+      </div>
+      <h4 style="margin:16px 0 6px;">Biểu đồ phân tích dữ liệu & so sánh mô hình</h4>
+      <div id="repFigs" class="fig-grid"></div>
+      <h4 style="margin:18px 0 6px;">Bảng kết quả các thực nghiệm huấn luyện (model_experiments)</h4>
+      <table>
+        <thead><tr><th>ID</th><th>Tên thực nghiệm</th><th>Backbone</th><th>Split</th><th>Accuracy</th><th>Recall</th><th>Specificity</th><th>F1</th><th>ROC-AUC</th></tr></thead>
+        <tbody id="repExpBody"><tr><td colspan="9" style="color:var(--muted);">Đang tải...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 5: RETRAIN WITH % PROGRESS -->
+  <section id="tab-train" class="panel">
+    <div class="card">
+      <h3 style="margin-top:0;">Huấn luyện lại Mô hình (Retrain)</h3>
+      <label>Loại mô hình</label>
+      <select id="tModelType" onchange="toggleTrainFields()">
+        <option value="hybrid_mlp">Hybrid MLP 3 mức (Nhanh ~25s trên CPU)</option>
+        <option value="cnn">CNN Transfer Learning (MobileNetV3 / ConvNeXt)</option>
+        <option value="yolo_local">YOLO11n 4 lớp VN (Local CPU — ~2 phút/epoch)</option>
+      </select>
+      <label>Phiên bản tập dữ liệu (Split Version)</label>
+      <input id="tSplit" type="text" value="v1_full" />
+      <label>Tên lần chạy (Run Name)</label>
+      <input id="tRunName" type="text" placeholder="Để trống = tự sinh" />
+      <label>Số Epoch</label>
+      <input id="tEpochs" type="number" value="25" min="1" max="100" />
+      <div id="cnnExtra" style="display:none;">
+        <label>Backbone CNN</label>
+        <select id="tBackbone">
+          <option value="mobilenet_v3_small">mobilenet_v3_small</option>
+          <option value="resnet18">resnet18</option>
+          <option value="convnext_tiny">convnext_tiny</option>
+        </select>
+        <label>Giới hạn mẫu train (để chạy nhanh trên CPU)</label>
+        <input id="tMaxSamples" type="number" value="128" min="16" />
+      </div>
+      <button id="btnStartTrain" class="primary" onclick="startRetrain()">Bắt đầu Train lại</button>
+      <div id="trainMsg" style="margin-top:10px;font-size:13px;color:var(--muted);"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">Trạng thái Huấn luyện trực tiếp</h3>
+        <span id="trainStatusBadge" class="badge lvl-0" style="display:none;"></span>
+      </div>
+      <div class="progress-wrap"><div id="trainProgressBar" class="progress-bar">0%</div></div>
+      <div id="trainEpochInfo" style="font-size:13px;color:var(--muted);margin-bottom:8px;">Chưa có tiến trình train nào đang chạy.</div>
+      <pre id="trainLogBox" class="train-log">Sẵn sàng nhận lệnh train...</pre>
+      <div id="trainMetricsBox" style="display:none;margin-top:12px;">
+        <div class="grid-kpi">
+          <div class="kpi"><div class="v" id="tmAcc">-</div><div class="k">Accuracy</div></div>
+          <div class="kpi"><div class="v" id="tmRec">-</div><div class="k">Recall</div></div>
+          <div class="kpi"><div class="v" id="tmF1">-</div><div class="k">F1-Score</div></div>
+          <div class="kpi"><div class="v" id="tmAuc">-</div><div class="k">ROC-AUC</div></div>
+        </div>
+      </div>
+      <h4 style="margin:14px 0 6px;">Các lần Train trong phiên hiện tại</h4>
+      <table>
+        <thead><tr><th>Job</th><th>Mô hình</th><th>Run Name</th><th>Tiến độ</th><th>Trạng thái</th><th>Bắt đầu</th></tr></thead>
+        <tbody id="trainJobsBody"><tr><td colspan="6" style="color:var(--muted);">Chưa có lượt train nào.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script>
+const LABELS = {0: 'THÔNG THOÁNG (FREE FLOW)', 1: 'ĐÔNG ĐÚC (MODERATE)', 2: 'KẸT XE (CONGESTED)'};
+const roiState = { img: { pts: [], bg: null }, vid: { pts: [], bg: null } };
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+function setupRoiCanvas(kind, imgObj) {
+  const canvas = document.getElementById(kind + 'RoiCanvas');
+  canvas.style.display = 'block';
+  canvas.width = 350;
+  canvas.height = Math.max(160, Math.round(350 * (imgObj.height / Math.max(1, imgObj.width))));
+  roiState[kind] = { pts: [], bg: imgObj };
+  redrawRoi(kind);
+  canvas.onclick = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const nx = Number(((e.clientX - r.left) / r.width).toFixed(3));
+    const ny = Number(((e.clientY - r.top) / r.height).toFixed(3));
+    roiState[kind].pts.push([nx, ny]);
+    redrawRoi(kind);
+    if (roiState[kind].pts.length >= 3) {
+      document.getElementById(kind + 'Roi').value = JSON.stringify(roiState[kind].pts);
+    }
+    document.getElementById(kind + 'RoiInfo').textContent = `Đã chấm ${roiState[kind].pts.length} đỉnh ROI`;
+  };
+}
+
+function redrawRoi(kind) {
+  const canvas = document.getElementById(kind + 'RoiCanvas');
+  const ctx = canvas.getContext('2d');
+  const st = roiState[kind];
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (st.bg) ctx.drawImage(st.bg, 0, 0, canvas.width, canvas.height);
+  if (!st.pts.length) return;
+  ctx.strokeStyle = '#38bdf8'; ctx.fillStyle = 'rgba(56,189,248,0.25)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  st.pts.forEach((p, i) => {
+    const x = p[0] * canvas.width, y = p[1] * canvas.height;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  if (st.pts.length >= 3) { ctx.closePath(); ctx.fill(); }
+  ctx.stroke();
+  st.pts.forEach(p => {
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(p[0]*canvas.width, p[1]*canvas.height, 4, 0, Math.PI*2); ctx.fill();
+  });
+}
+
+function clearRoi(kind) {
+  roiState[kind].pts = [];
+  document.getElementById(kind + 'Roi').value = '';
+  document.getElementById(kind + 'RoiInfo').textContent = 'Đã xóa ROI (sẽ dùng mặc định)';
+  redrawRoi(kind);
+}
+
+function previewImageForRoi(input) {
+  const f = input.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => setupRoiCanvas('img', img);
+  img.src = URL.createObjectURL(f);
+}
+
+function previewVideoForRoi(input) {
+  const f = input.files[0]; if (!f) return;
+  const fallbackServerPreview = async () => {
+    try {
+      const res = await fetch('/api/preview/video', { method: 'POST', headers: {'X-Filename': f.name}, body: f });
+      const data = await res.json();
+      if (res.ok && data.preview_url) {
+        const img = new Image();
+        img.onload = () => setupRoiCanvas('vid', img);
+        img.src = data.preview_url + '?t=' + Date.now();
+      }
+    } catch (_) {}
+  };
+  const v = document.createElement('video');
+  v.muted = true; v.preload = 'metadata';
+  v.onerror = fallbackServerPreview;
+  v.onloadeddata = () => { v.currentTime = 0.1; };
+  v.onseeked = () => {
+    const tmp = document.createElement('canvas');
+    tmp.width = v.videoWidth || 640; tmp.height = v.videoHeight || 360;
+    tmp.getContext('2d').drawImage(v, 0, 0, tmp.width, tmp.height);
+    const img = new Image();
+    img.onload = () => setupRoiCanvas('vid', img);
+    img.src = tmp.toDataURL('image/jpeg');
+  };
+  v.src = URL.createObjectURL(f);
+}
+
+let cachedCameras = [];
+async function loadCameras() {
+  try {
+    const res = await fetch('/api/cameras');
+    if (!res.ok) return;
+    const data = await res.json();
+    cachedCameras = data.cameras || [];
+    const sel = document.getElementById('imgCamSelect');
+    if (sel) {
+      sel.innerHTML = '<option value="">-- Không chọn camera --</option>' +
+        cachedCameras.map(c => `<option value="${c.camera_id}">#${c.camera_id} ${c.camera_code} (${c.dataset_source})${c.polygon ? ' ★' : ''}</option>`).join('');
+    }
+  } catch (_) {}
+}
+function applyCameraRoi(kind, camId) {
+  const cam = cachedCameras.find(c => String(c.camera_id) === String(camId));
+  if (cam && cam.polygon) {
+    document.getElementById(kind + 'Roi').value = JSON.stringify(cam.polygon);
+    roiState[kind].pts = cam.polygon.map(p => [...p]);
+    redrawRoi(kind);
+    document.getElementById(kind + 'RoiInfo').textContent = `Đã nạp ROI của ${cam.camera_code}`;
+  }
+}
+async function saveRoiToCamera(kind) {
+  const camId = document.getElementById('imgCamSelect').value;
+  const raw = document.getElementById(kind + 'Roi').value.trim();
+  if (!camId) return alert('Vui lòng chọn 1 camera MySQL trước khi lưu ROI');
+  if (!raw) return alert('Vui lòng vẽ ít nhất 3 đỉnh ROI');
+  try {
+    const res = await fetch(`/api/cameras/${camId}/roi`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ polygon: JSON.parse(raw), roi_name: 'web_ui_roi' })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Lỗi lưu ROI');
+    document.getElementById(kind + 'RoiInfo').textContent = `Đã lưu ROI #${data.roi_id} vào MySQL!`;
+    loadCameras();
+  } catch (e) { alert('Lỗi: ' + e.message); }
+}
+loadCameras();
+
+async function runImage() {
+  const file = document.getElementById('imgFile').files[0];
+  if (!file) return alert('Vui lòng chọn ảnh');
+  const btn = document.getElementById('btnImg');
+  const msg = document.getElementById('imgMsg');
+  btn.disabled = true; msg.textContent = 'Đang nhận diện xe và phân tích kẹt xe...';
+  try {
+    const params = new URLSearchParams({ preset: document.getElementById('imgPreset').value });
+    const roi = document.getElementById('imgRoi').value.trim();
+    if (roi) params.set('roi', roi);
+    const res = await fetch('/api/analyze/image?' + params.toString(), {
+      method: 'POST', headers: {'X-Filename': file.name}, body: file
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Lỗi xử lý ảnh');
+    document.getElementById('imgResultEmpty').style.display = 'none';
+    document.getElementById('imgResult').style.display = 'block';
+    const badge = document.getElementById('imgBadge');
+    badge.className = 'badge lvl-' + data.congestion_level;
+    badge.textContent = LABELS[data.congestion_level];
+    document.getElementById('imgMeta').textContent = `${data.model_version} • ${data.lighting_condition}`;
+    document.getElementById('iTotal').textContent = data.total_vehicles;
+    document.getElementById('iPcu').textContent = data.pcu_score;
+    document.getElementById('iOcc').textContent = (data.roi_occupancy * 100).toFixed(1) + '%';
+    const score = data.score_level_2 !== undefined ? data.score_level_2 : (data.probability || 0);
+    document.getElementById('iProb').textContent = (score * 100).toFixed(1) + '%';
+    document.getElementById('imgVis').src = data.output_url + '?t=' + Date.now();
+    msg.textContent = 'Hoàn tất!';
+  } catch (e) { msg.textContent = 'Lỗi: ' + e.message; }
+  finally { btn.disabled = false; }
+}
+
+async function runVideo() {
+  const file = document.getElementById('vidFile').files[0];
+  if (!file) return alert('Vui lòng chọn video');
+  const btn = document.getElementById('btnVid');
+  const msg = document.getElementById('vidMsg');
+  btn.disabled = true; msg.textContent = 'Đang tải video lên máy chủ...';
+  try {
+    const params = new URLSearchParams({
+      preset: document.getElementById('vidPreset').value,
+      fps: document.getElementById('vidFps').value,
+      confirm_sec: document.getElementById('vidConfirm').value
+    });
+    const roi = document.getElementById('vidRoi').value.trim();
+    if (roi) params.set('roi', roi);
+    const res = await fetch('/api/analyze/video?' + params.toString(), {
+      method: 'POST', headers: {'X-Filename': file.name}, body: file
+    });
+    const init = await res.json();
+    if (!res.ok) throw new Error(init.error || 'Lỗi tải video');
+    while (true) {
+      await new Promise(r => setTimeout(r, 1200));
+      const st = await (await fetch('/api/jobs/' + init.job_id)).json();
+      if (st.status === 'running') {
+        msg.textContent = `Đang xử lý video... ${st.progress || 0}%`;
+        continue;
+      }
+      if (st.status === 'failed') throw new Error(st.error || 'Xử lý thất bại');
+      renderVideoResult(st.result);
+      msg.textContent = 'Hoàn tất phân tích video!';
+      break;
+    }
+  } catch (e) { msg.textContent = 'Lỗi: ' + e.message; }
+  finally { btn.disabled = false; }
+}
+
+function seekVideo(sec) {
+  const v = document.getElementById('vidVis');
+  v.currentTime = sec; v.play();
+}
+
+function renderVideoResult(d) {
+  document.getElementById('vidResultEmpty').style.display = 'none';
+  document.getElementById('vidResult').style.display = 'block';
+  const badge = document.getElementById('vidBadge');
+  badge.className = 'badge lvl-' + d.overall_level;
+  badge.textContent = LABELS[d.overall_level];
+  document.getElementById('vidMeta').textContent = `${d.duration_sec}s • ${d.processed_frames} frames • ${d.tracker} • ${d.preset}`;
+  document.getElementById('vPcu').textContent = d.avg_pcu;
+  document.getElementById('vOcc').textContent = (d.avg_occupancy * 100).toFixed(1) + '%';
+  document.getElementById('vSpd').textContent = d.avg_speed_norm;
+  document.getElementById('vFlow').textContent = d.avg_flow_per_min || 0;
+  document.getElementById('vidVis').src = d.output_url + '?t=' + Date.now();
+  const tbody = document.getElementById('eventBody');
+  tbody.innerHTML = (d.all_events || []).map(e => `<tr class="clickable" onclick="seekVideo(${e.start_sec})">
+    <td>${e.start_sec}s</td><td>${e.end_sec}s</td>
+    <td><span class="badge lvl-${e.congestion_level}">${LABELS[e.congestion_level]}</span></td>
+    <td>${e.avg_pcu}</td><td>${(e.avg_occupancy*100).toFixed(1)}%</td><td>${(e.stopped_ratio*100).toFixed(0)}%</td>
+  </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">Không phát hiện sự kiện đông đúc/kẹt xe.</td></tr>';
+  drawTimeline(d.timeline || []);
+}
+
+function drawTimeline(pts) {
+  const c = document.getElementById('timelineChart');
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  if (!pts.length) return;
+  const pad = 24, w = c.width - pad * 2, h = c.height - pad * 2;
+  const colors = ['#22c55e', '#f59e0b', '#ef4444'];
+  pts.forEach((p, i) => {
+    const x = pad + (i / Math.max(1, pts.length - 1)) * w;
+    const bw = Math.max(2, w / pts.length);
+    ctx.fillStyle = colors[p.congestion_level] + '33';
+    ctx.fillRect(x, pad, bw, h);
+  });
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+  pts.forEach((p, i) => {
+    const x = pad + (i / Math.max(1, pts.length - 1)) * w;
+    const y = pad + h * (1 - Math.min(1, p.avg_occupancy * 2));
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+async function loadHistory() {
+  const tbody = document.getElementById('histBody');
+  try {
+    const data = await (await fetch('/api/history?limit=30')).json();
+    const items = data.items || [];
+    tbody.innerHTML = items.map(it => {
+      const s = it.summary || {};
+      const lvl = s.congestion_level !== undefined ? s.congestion_level : (s.overall_level || 0);
+      const link = it.output_url ? `<a href="${it.output_url}" target="_blank" style="color:var(--accent)">Mở kết quả</a>` : '-';
+      return `<tr>
+        <td>#${it.job_id}</td><td>${it.input_type}</td><td>${it.source_path}</td>
+        <td>${it.model_version}</td><td><span class="badge lvl-${lvl}">${LABELS[lvl] || it.status}</span></td>
+        <td>${it.created_at}</td><td>${link}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="7" style="color:var(--muted);">Chưa có lịch sử phân tích trong MySQL.</td></tr>';
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--red);">Lỗi tải lịch sử: ${e.message}</td></tr>`;
+  }
+}
+
+async function loadReportData() {
+  const msg = document.getElementById('repMsg');
+  msg.textContent = 'Đang tải số liệu báo cáo từ MySQL...';
+  try {
+    const res = await fetch('/api/report/data');
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Lỗi tải báo cáo');
+    document.getElementById('rImgs').textContent = (d.total_images || 0).toLocaleString();
+    document.getElementById('rBoxes').textContent = (d.total_annotations || 0).toLocaleString();
+    document.getElementById('rVids').textContent = (d.total_videos || 0).toLocaleString();
+    document.getElementById('rJobs').textContent = (d.total_jobs || 0).toLocaleString();
+    const ts = Date.now();
+    document.getElementById('repFigs').innerHTML = (d.figures || []).map(f =>
+      `<div><img src="${f.url}?t=${ts}" alt="${f.name}" /><div style="font-size:12px;color:var(--muted);margin-top:4px;">${f.name}</div></div>`
+    ).join('') || '<div style="color:var(--muted);">Chưa có biểu đồ. Bấm "Làm mới số liệu & Biểu đồ".</div>';
+    document.getElementById('repDownloads').innerHTML = (d.report_files || []).map(f =>
+      `<a href="${f.url}" download class="secondary" style="text-decoration:none;display:inline-flex;align-items:center;">Tải ${f.name}</a>`
+    ).join('');
+    const fmt = v => (v === null || v === undefined) ? '-' : (Number(v) * 100).toFixed(2) + '%';
+    document.getElementById('repExpBody').innerHTML = (d.model_experiments || []).map(e => `<tr>
+      <td>#${e.experiment_id}</td><td>${e.experiment_name}</td><td>${e.backbone}</td><td>${e.split_version}</td>
+      <td>${fmt(e.accuracy)}</td><td>${fmt(e.recall_sensitivity)}</td><td>${fmt(e.specificity)}</td>
+      <td>${fmt(e.f1_score)}</td><td>${e.roc_auc != null ? Number(e.roc_auc).toFixed(4) : '-'}</td>
+    </tr>`).join('') || '<tr><td colspan="9" style="color:var(--muted);">Chưa có thực nghiệm nào.</td></tr>';
+    msg.textContent = 'Đã đồng bộ dữ liệu trực tiếp từ MySQL.';
+  } catch (e) { msg.textContent = 'Lỗi: ' + e.message; }
+}
+
+async function refreshReportData() {
+  const btn = document.getElementById('btnRefreshRep');
+  const msg = document.getElementById('repMsg');
+  btn.disabled = true; msg.textContent = 'Đang tính lại thống kê MySQL, vẽ lại 4 biểu đồ và xuất Word (.docx)...';
+  try {
+    const res = await fetch('/api/report/refresh', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Lỗi làm mới');
+    await loadReportData();
+    msg.textContent = 'Đã cập nhật xong số liệu, biểu đồ và file báo cáo Word!';
+  } catch (e) { msg.textContent = 'Lỗi: ' + e.message; }
+  finally { btn.disabled = false; }
+}
+
+function toggleTrainFields() {
+  const mt = document.getElementById('tModelType').value;
+  document.getElementById('cnnExtra').style.display = (mt === 'cnn') ? 'block' : 'none';
+  if (mt === 'hybrid_mlp') document.getElementById('tEpochs').value = 25;
+  else if (mt === 'cnn') document.getElementById('tEpochs').value = 2;
+  else document.getElementById('tEpochs').value = 3;
+}
+
+let trainPollTimer = null;
+async function startRetrain() {
+  const btn = document.getElementById('btnStartTrain');
+  const msg = document.getElementById('trainMsg');
+  btn.disabled = true; msg.textContent = 'Đang gửi yêu cầu huấn luyện...';
+  const payload = {
+    model_type: document.getElementById('tModelType').value,
+    split_version: document.getElementById('tSplit').value.trim() || 'v1_full',
+    run_name: document.getElementById('tRunName').value.trim() || '',
+    epochs: Number(document.getElementById('tEpochs').value || 10),
+    backbone: document.getElementById('tBackbone').value,
+    max_train_samples: document.getElementById('tModelType').value === 'cnn' ? Number(document.getElementById('tMaxSamples').value || 128) : null
+  };
+  try {
+    const res = await fetch('/api/train', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Không thể khởi động train');
+    msg.textContent = `Đã tạo job #${d.job_id}. Đang theo dõi tiến độ...`;
+    pollTrainJob(d.job_id);
+  } catch (e) {
+    msg.textContent = 'Lỗi: ' + e.message;
+    btn.disabled = false;
+  }
+}
+
+function pollTrainJob(jobId) {
+  if (trainPollTimer) clearInterval(trainPollTimer);
+  const update = async () => {
+    try {
+      const st = await (await fetch('/api/train/' + jobId)).json();
+      const pct = Math.max(0, Math.min(100, Number(st.progress || 0)));
+      const bar = document.getElementById('trainProgressBar');
+      bar.style.width = pct + '%';
+      bar.textContent = pct.toFixed(1) + '%';
+      const badge = document.getElementById('trainStatusBadge');
+      badge.style.display = 'inline-block';
+      badge.className = 'badge ' + (st.status === 'completed' ? 'lvl-0' : (st.status === 'failed' ? 'lvl-2' : 'lvl-1'));
+      badge.textContent = st.status.toUpperCase() + ` (${pct.toFixed(0)}%)`;
+      document.getElementById('trainEpochInfo').textContent =
+        `${st.model_type} • run=${st.run_name} • Epoch ${st.current_epoch}/${st.total_epochs}`;
+      document.getElementById('trainLogBox').textContent = (st.logs || []).join('\n') + (st.error ? ('\nERROR: ' + st.error) : '');
+      loadTrainJobs();
+      if (st.status === 'completed' || st.status === 'failed') {
+        clearInterval(trainPollTimer); trainPollTimer = null;
+        document.getElementById('btnStartTrain').disabled = false;
+        document.getElementById('trainMsg').textContent = st.status === 'completed' ? 'Huấn luyện hoàn tất!' : ('Thất bại: ' + st.error);
+        const bm = st.result && st.result.test_binary_congested;
+        if (bm) {
+          document.getElementById('trainMetricsBox').style.display = 'block';
+          document.getElementById('tmAcc').textContent = (bm.accuracy * 100).toFixed(2) + '%';
+          document.getElementById('tmRec').textContent = (bm.recall_sensitivity * 100).toFixed(2) + '%';
+          document.getElementById('tmF1').textContent = (bm.f1_score * 100).toFixed(2) + '%';
+          document.getElementById('tmAuc').textContent = Number(bm.roc_auc).toFixed(4);
+        }
+      }
+    } catch (_) {}
+  };
+  update();
+  trainPollTimer = setInterval(update, 900);
+}
+
+async function loadTrainJobs() {
+  try {
+    const data = await (await fetch('/api/train/jobs')).json();
+    const jobs = data.jobs || [];
+    document.getElementById('trainJobsBody').innerHTML = jobs.map(j => `<tr class="clickable" onclick="pollTrainJob('${j.job_id}')">
+      <td>${j.job_id}</td><td>${j.model_type}</td><td>${j.run_name}</td>
+      <td>${Number(j.progress || 0).toFixed(1)}% (${j.current_epoch}/${j.total_epochs})</td>
+      <td><span class="badge ${j.status==='completed'?'lvl-0':(j.status==='failed'?'lvl-2':'lvl-1')}">${j.status}</span></td>
+      <td>${j.started_at || '-'}</td>
+    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">Chưa có lượt train nào.</td></tr>';
+  } catch (_) {}
+}
+</script>
+</body>
+</html>

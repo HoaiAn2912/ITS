@@ -1,0 +1,30 @@
+{
+  "checkpoint": "D:\\Master\\ITS\\outputs\\checkpoints\\v1_full\\hybrid_mlp\\feature_v1_snapshot_smoke\\best_hybrid.pt",
+  "split_version": "v1_full",
+  "rule_version": "v1_pcu_area",
+  "run_name": "feature_v1_snapshot_smoke",
+  "feature_schema": "whole_image_pcu_union_v1",
+  "snapshot_sha256": "ec7e769a3abb32e23fbe19907667aba7e942a5c7d1ea867d1f9c2d95304f9574",
+  "snapshot_path": "D:\\Master\\ITS\\outputs\\checkpoints\\v1_full\\hybrid_mlp\\feature_v1_snapshot_smoke\\features_snapshot.json",
+  "train_samples": 22647,
+  "val_samples": 4854,
+  "epochs": 1,
+  "seed": 42,
+  "val_macro_f1": 0.6601,
+  "test_accuracy_3class": 0.6574,
+  "test_macro_f1_3class": 0.6693,
+  "test_binary_congested": {
+    "accuracy": 0.8985776128633272,
+    "recall_sensitivity": 0.9019384264538198,
+    "specificity": 0.8978359335681932,
+    "precision_score": 0.6608187134502924,
+    "f1_score": 0.7627772420443587,
+    "roc_auc": 0.9704587802472054,
+    "confusion_matrix": {
+      "tn": 3568,
+      "fp": 406,
+      "fn": 86,
+      "tp": 791
+    }
+  }
+}

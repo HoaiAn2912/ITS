@@ -1,0 +1,69 @@
+detector:
+  weights: outputs/weights/yolo11s_vn_traffic.onnx
+  conf: 0.25
+  iou: 0.45
+  imgsz: 640
+  # COCO class IDs mapped to ITS 4 classes: 0=motorbike, 1=car, 2=bus, 3=truck
+  coco_to_its:
+    3: 0
+    2: 1
+    5: 2
+    7: 3
+
+roi:
+  # Default road trapezoid in normalized [x, y] coordinates when no camera ROI is provided
+  default_polygon:
+    - [0.05, 0.98]
+    - [0.95, 0.98]
+    - [0.85, 0.25]
+    - [0.15, 0.25]
+  grid_size: 100
+
+image_congestion:
+  pcu_weights:
+    0: 0.25
+    1: 1.0
+    2: 2.0
+    3: 2.5
+  moderate_pcu: 4.5
+  congested_pcu: 9.0
+  moderate_occupancy: 0.14
+  congested_occupancy: 0.28
+
+video:
+  tracker: bytetrack.yaml
+  target_fps: 5.0
+  window_sec: 15.0
+  line_y: 0.65
+  stop_speed_threshold: 0.08
+  slow_speed_threshold: 0.25
+  confirm_congested_sec: 25.0
+  clear_congested_sec: 10.0
+  min_stopped_ratio_congested: 0.45
+  min_occupancy_congested: 0.22
+  min_pcu_congested: 6.0
+  min_occupancy_moderate: 0.12
+  min_pcu_moderate: 3.5
+
+presets:
+  cctv:
+    imgsz: 640
+    conf: 0.25
+    tracker: bytetrack.yaml
+    stop_speed_threshold: 0.08
+    roi_polygon:
+      - [0.05, 0.98]
+      - [0.95, 0.98]
+      - [0.85, 0.25]
+      - [0.15, 0.25]
+  drone:
+    # Optimized for UIT-ADrone 50m-70m top-down aerial footage (trained at 640px in yolo_combined + BoT-SORT CMC)
+    imgsz: 640
+    conf: 0.20
+    tracker: botsort.yaml
+    stop_speed_threshold: 0.12
+    roi_polygon:
+      - [0.02, 0.02]
+      - [0.98, 0.02]
+      - [0.98, 0.98]
+      - [0.02, 0.98]

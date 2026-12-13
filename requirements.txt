@@ -1,0 +1,13 @@
+numpy
+Pillow
+opencv-python
+PyMySQL
+PyYAML
+torch
+torchvision
+ultralytics
+onnxruntime
+onnx
+lap
+matplotlib
+python-docx

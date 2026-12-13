@@ -1,0 +1,6 @@
+video_path,start_sec,end_sec,congestion_level,scenario,preset
+data/videos/test/highway_mini.mp4,0,9,1,highway_free_to_moderate,cctv
+data/videos/test/roboflow_vehicles.mp4,0,21,1,highway_multilane,cctv
+data/videos/test/normanniles1_2025-10-20-06-15-45.mp4,0,59,0,cctv_early_morning,cctv
+data/videos/test/normanniles1_2025-10-20-07-45-45.mp4,0,59,2,cctv_rush_hour,cctv
+data/videos/50m_90d_morning_congkhuA_22_3_15.mp4,0,8,1,drone_roundabout,drone

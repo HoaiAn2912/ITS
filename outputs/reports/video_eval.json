@@ -1,0 +1,69 @@
+{
+  "manifest": "data\\videos\\gt.csv",
+  "videos_evaluated": 5,
+  "frames_evaluated": 318,
+  "frame_accuracy": 0.4434,
+  "frame_macro_f1": 0.3451,
+  "event_f1": 0.3333,
+  "event_counts": {
+    "tp": 1,
+    "fp": 4,
+    "fn": 0
+  },
+  "red_light_segments": 0,
+  "red_light_false_alarm_rate": null,
+  "per_video": [
+    {
+      "video": "data/videos/test/highway_mini.mp4",
+      "preset": "cctv",
+      "overall_level": 2,
+      "avg_pcu": 10.99,
+      "avg_occupancy": 0.2474,
+      "avg_speed_norm": 0.111,
+      "avg_stopped_ratio": 0.556,
+      "avg_flow_per_min": 0.0
+    },
+    {
+      "video": "data/videos/test/roboflow_vehicles.mp4",
+      "preset": "cctv",
+      "overall_level": 2,
+      "avg_pcu": 15.56,
+      "avg_occupancy": 0.188,
+      "avg_speed_norm": 0.081,
+      "avg_stopped_ratio": 0.742,
+      "avg_flow_per_min": 5.8
+    },
+    {
+      "video": "data/videos/test/normanniles1_2025-10-20-06-15-45.mp4",
+      "preset": "cctv",
+      "overall_level": 2,
+      "avg_pcu": 7.66,
+      "avg_occupancy": 0.0486,
+      "avg_speed_norm": 0.016,
+      "avg_stopped_ratio": 0.972,
+      "avg_flow_per_min": 0.0
+    },
+    {
+      "video": "data/videos/test/normanniles1_2025-10-20-07-45-45.mp4",
+      "preset": "cctv",
+      "overall_level": 2,
+      "avg_pcu": 10.34,
+      "avg_occupancy": 0.0763,
+      "avg_speed_norm": 0.022,
+      "avg_stopped_ratio": 0.956,
+      "avg_flow_per_min": 0.0
+    },
+    {
+      "video": "data/videos/50m_90d_morning_congkhuA_22_3_15.mp4",
+      "preset": "drone",
+      "overall_level": 2,
+      "avg_pcu": 10.38,
+      "avg_occupancy": 0.1132,
+      "avg_speed_norm": 0.095,
+      "avg_stopped_ratio": 0.569,
+      "avg_flow_per_min": 0.0
+    }
+  ],
+  "report_json": "D:\\Master\\ITS\\outputs\\reports\\video_eval.json",
+  "report_markdown": "D:\\Master\\ITS\\outputs\\reports\\video_eval.md"
+}

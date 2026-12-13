@@ -1,0 +1,11 @@
+.viewer canvas{touch-action:none;cursor:crosshair}
+.stale{background:#fff1d7;border:1px solid #e7c778;color:#654615;padding:12px 15px;border-radius:8px;font-size:13px;line-height:1.5;margin:0 0 16px}
+.box-form{background:#fff;border:1px solid #dce7e5;border-radius:10px;padding:16px;display:grid;grid-template-columns:minmax(180px,1fr) 150px 225px;gap:12px;align-items:center;margin:0 0 16px}
+.box-form h3{margin:0 0 5px;font-size:16px}.box-form p{margin:0;color:#698089;font-size:12px;line-height:1.5}
+.box-form label{font-size:12px;font-weight:700}.box-form select{display:block;width:100%;padding:8px;border:1px solid #c5d5d5;border-radius:7px;margin-top:5px;background:#fff}
+.box-actions{display:flex;gap:7px}.box-actions button{border-radius:7px;border:1px solid #c5d5d5;background:#fff;padding:9px;font-size:12px;white-space:nowrap}
+.box-actions #save-box{background:#167354;border-color:#167354;color:white;font-weight:700}.box-actions button:disabled{opacity:.45;cursor:default}
+.draft-info{grid-column:1/-1;color:#5d7780;font-size:12px}
+.manual-boxes{font-size:12px;color:#55727a;margin:-8px 0 16px}
+@media(max-width:1000px){.box-form{grid-template-columns:1fr 1fr}.box-form>div:first-child{grid-column:1/-1}.box-actions{justify-content:end}}
+@media(max-width:600px){.box-form{grid-template-columns:1fr}.box-form>div:first-child,.draft-info{grid-column:auto}.box-actions{justify-content:start}}

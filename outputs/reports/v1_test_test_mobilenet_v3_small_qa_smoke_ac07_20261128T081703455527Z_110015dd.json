@@ -1,0 +1,54 @@
+{
+  "checkpoint": "outputs/checkpoints/v1_test/mobilenet_v3_small/qa_smoke_ac07/best_model.pt",
+  "split_version": "v1_test",
+  "rule_version": "v1_pcu_area",
+  "eval_split": "test",
+  "n": 45,
+  "metrics": {
+    "accuracy": 0.4666666666666667,
+    "recall_sensitivity": 0.5555555555555556,
+    "specificity": 0.4074074074074074,
+    "precision_score": 0.38461538461538464,
+    "f1_score": 0.45454545454545453,
+    "roc_auc": 0.43415637860082307,
+    "confusion_matrix": {
+      "tn": 11,
+      "fp": 16,
+      "fn": 8,
+      "tp": 10
+    }
+  },
+  "breakdown": {
+    "daytime": {
+      "accuracy": 0.43333333333333335,
+      "recall_sensitivity": 0.75,
+      "specificity": 0.2222222222222222,
+      "precision_score": 0.391304347826087,
+      "f1_score": 0.5142857142857142,
+      "roc_auc": 0.4583333333333333,
+      "confusion_matrix": {
+        "tn": 4,
+        "fp": 14,
+        "fn": 3,
+        "tp": 9
+      }
+    },
+    "nighttime": {
+      "accuracy": 0.5333333333333333,
+      "recall_sensitivity": 0.16666666666666666,
+      "specificity": 0.7777777777777778,
+      "precision_score": 0.3333333333333333,
+      "f1_score": 0.2222222222222222,
+      "roc_auc": 0.18518518518518517,
+      "confusion_matrix": {
+        "tn": 7,
+        "fp": 2,
+        "fn": 5,
+        "tp": 1
+      }
+    }
+  },
+  "limitation": "v1_pcu_area is a single-frame density proxy, not verified future congestion",
+  "report_json": "D:\\Master\\ITS\\outputs\\reports\\v1_test_test_mobilenet_v3_small_qa_smoke_ac07_20261128T081703455527Z_110015dd.json",
+  "report_markdown": "D:\\Master\\ITS\\outputs\\reports\\v1_test_test_mobilenet_v3_small_qa_smoke_ac07_20261128T081703455527Z_110015dd.md"
+}

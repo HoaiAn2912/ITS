@@ -1,0 +1,14 @@
+quality:
+  blur_min: 15.0
+  brightness_min: 10.0
+  brightness_max: 245.0
+labeling:
+  grid_size: 100
+  camera_min_samples: 100
+  min_pcu: 6.0
+  min_area: 0.18
+split:
+  seed: 42
+  train: 0.70
+  val: 0.15
+  test: 0.15
