@@ -77,6 +77,8 @@ def draw_frame_overlay(frame, detections, roi_polygon=None, stats=None, trails=N
             lines.append(
                 f"Speed: {stats['avg_speed_norm']:.2f} h/s | Stop: {stats.get('stopped_ratio', 0.0) * 100:.0f}%{flow_txt}"
             )
+        if 'counted_unique' in stats:
+            lines.append(f"Counted in ROI: {stats['counted_unique']} vehicles")
         if 'flow_rate_per_min' in stats:
             lines.append(
                 f"Flow: {stats['flow_rate_per_min']:.1f} veh/min | {stats.get('pcu_flow_per_min', 0):.1f} PCU/min"

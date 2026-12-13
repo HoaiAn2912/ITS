@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import subprocess
 
 import cv2
 import numpy as np
@@ -79,6 +80,36 @@ def _save_video_job(
     return job_id
 
 
+def _transcode_h264_for_browser(video_path):
+    """Convert OpenCV mp4v output to browser-compatible H.264 (yuv420p + faststart) when ffmpeg is available."""
+    path = Path(video_path)
+    if not path.is_file():
+        return
+    try:
+        import imageio_ffmpeg
+        ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return
+    tmp_out = path.with_name(f'{path.stem}_h264{path.suffix}')
+    cmd = [
+        ffmpeg_exe, '-y', '-loglevel', 'error',
+        '-i', str(path),
+        '-c:v', 'libx264',
+        '-pix_fmt', 'yuv420p',
+        '-preset', 'ultrafast',
+        '-movflags', '+faststart',
+        str(tmp_out),
+    ]
+    try:
+        res = subprocess.run(cmd, capture_output=True, timeout=120)
+        if res.returncode == 0 and tmp_out.is_file() and tmp_out.stat().st_size > 0:
+            tmp_out.replace(path)
+        else:
+            tmp_out.unlink(missing_ok=True)
+    except Exception:
+        tmp_out.unlink(missing_ok=True)
+
+
 def resolve_preset(preset_name=None):
     presets = INFERENCE_SETTINGS.get('presets', {})
     if not preset_name:
@@ -131,7 +162,11 @@ def analyze_video(
     eff_conf = preset_cfg.get('conf')
     roi_polygon = load_roi(roi if roi is not None else preset_cfg.get('roi_polygon'))
     grid_size = int(INFERENCE_SETTINGS.get('roi', {}).get('grid_size', 100))
-    line_y = float(vid_cfg.get('line_y', 0.65))
+    if roi is not None and roi_polygon:
+        ys = [pt[1] for pt in roi_polygon]
+        line_y = float(0.5 * (min(ys) + max(ys)))
+    else:
+        line_y = float(vid_cfg.get('line_y', 0.65))
 
     cap = cv2.VideoCapture(cap_target)
     if not cap.isOpened():
@@ -160,6 +195,7 @@ def analyze_video(
     frame_idx = 0
     processed = 0
     duration_sec = 0.0
+    unique_tracks_in_roi = {}
     flow_stats = {'crossed_vehicles': 0, 'flow_rate_per_min': 0.0, 'pcu_flow_per_min': 0.0}
     try:
         while True:
@@ -173,6 +209,10 @@ def analyze_video(
                 duration_sec = timestamp
                 raw_dets = detector.track(frame, tracker=tracker_name, persist=True)
                 roi_dets = filter_detections_in_roi(raw_dets, roi_polygon)
+                for d in roi_dets:
+                    tid = d.get('track_id')
+                    if tid is not None and tid not in unique_tracks_in_roi:
+                        unique_tracks_in_roi[tid] = d['class_id']
                 counts = [sum(d['class_id'] == k for d in roi_dets) for k in range(4)]
                 pcu = sum(counts[k] * PCU_WEIGHTS[k] for k in range(4))
                 occ = roi_occupancy_ratio(roi_dets, roi_polygon, grid_size=grid_size)
@@ -196,6 +236,7 @@ def analyze_video(
                         'bus_count': counts[2],
                         'truck_count': counts[3],
                         'total_vehicles': sum(counts),
+                        'counted_unique': len(unique_tracks_in_roi),
                         'pcu_score': pcu,
                         'roi_occupancy': occ,
                         'avg_speed_norm': t_point['avg_speed_norm'],
@@ -216,11 +257,26 @@ def analyze_video(
         if writer is not None:
             writer.release()
 
+    if out_vis_path is not None and out_vis_path.is_file():
+        _transcode_h264_for_browser(out_vis_path)
+
     timeline = temporal.timeline
     events = temporal.extract_events(min_level=1)
     congested_events = [e for e in events if e['congestion_level'] == 2]
     levels = [p['congestion_level'] for p in timeline]
-    overall_level = max(levels) if levels else 0
+    if congested_events:
+        overall_level = 2
+    elif levels and (sum(1 for lv in levels if lv >= 1) / len(levels)) >= 0.25:
+        overall_level = 1
+    else:
+        overall_level = 0
+    unique_by_cls = [sum(1 for c in unique_tracks_in_roi.values() if c == k) for k in range(4)]
+    unique_total = len(unique_tracks_in_roi)
+    eff_flow_per_min = (
+        round(unique_total / max(duration_sec / 60.0, 1e-3), 1)
+        if duration_sec > 0
+        else flow_stats['flow_rate_per_min']
+    )
     if full_timeline:
         compact_timeline = timeline
     else:
@@ -250,8 +306,15 @@ def analyze_video(
         'avg_occupancy': round(float(np.mean([p['avg_occupancy'] for p in timeline])) if timeline else 0.0, 4),
         'avg_speed_norm': round(float(np.mean([p['avg_speed_norm'] for p in timeline])) if timeline else 0.0, 3),
         'avg_stopped_ratio': round(float(np.mean([p['stopped_ratio'] for p in timeline])) if timeline else 0.0, 3),
+        'unique_vehicles_in_roi': unique_total,
+        'unique_by_class': {
+            'motorbike': unique_by_cls[0],
+            'car': unique_by_cls[1],
+            'bus': unique_by_cls[2],
+            'truck': unique_by_cls[3],
+        },
         'crossed_vehicles': flow_stats['crossed_vehicles'],
-        'avg_flow_per_min': flow_stats['flow_rate_per_min'],
+        'avg_flow_per_min': max(flow_stats['flow_rate_per_min'], eff_flow_per_min),
         'pcu_flow_per_min': flow_stats['pcu_flow_per_min'],
         'congestion_events': congested_events,
         'all_events': events,

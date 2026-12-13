@@ -29,15 +29,19 @@ class TemporalCongestionAnalyzer:
 
     def _raw_level(self, avg_pcu, avg_occ, avg_speed, avg_stopped, has_motion):
         high_density = avg_occ >= self.min_occupancy_congested or avg_pcu >= self.min_pcu_congested
-        med_density = avg_occ >= self.min_occupancy_moderate or avg_pcu >= self.min_pcu_moderate
+        # Prevent 1-2 fast-moving vehicles inside a small user-drawn ROI from triggering MODERATE
+        med_density = (
+            avg_pcu >= self.min_pcu_moderate
+            or (avg_occ >= self.min_occupancy_moderate and avg_pcu >= 2.0)
+        )
         slow_or_stopped = (
             (avg_stopped >= self.min_stopped_ratio_congested or avg_speed <= self.slow_speed_threshold)
             if has_motion
             else True
         )
-        if high_density and slow_or_stopped:
+        if high_density and slow_or_stopped and avg_pcu >= 2.5:
             return 2
-        if med_density or (high_density and not slow_or_stopped):
+        if med_density or (high_density and avg_pcu >= 2.5 and not slow_or_stopped):
             return 1
         return 0
 
@@ -94,7 +98,7 @@ class TemporalCongestionAnalyzer:
         self.timeline.append(point)
         return point
 
-    def extract_events(self, min_level=1):
+    def extract_events(self, min_level=1, min_duration_sec=2.0):
         events = []
         active = None
         for pt in self.timeline:
@@ -102,7 +106,9 @@ class TemporalCongestionAnalyzer:
             if lvl >= min_level:
                 if active is None or active['congestion_level'] != lvl:
                     if active is not None:
-                        events.append(self._finalize_event(active))
+                        ev = self._finalize_event(active)
+                        if ev['congestion_level'] == 2 or ev['duration_sec'] >= float(min_duration_sec):
+                            events.append(ev)
                     active = {
                         'start_sec': pt['timestamp_sec'],
                         'end_sec': pt['timestamp_sec'],
@@ -114,10 +120,14 @@ class TemporalCongestionAnalyzer:
                     active['points'].append(pt)
             else:
                 if active is not None:
-                    events.append(self._finalize_event(active))
+                    ev = self._finalize_event(active)
+                    if ev['congestion_level'] == 2 or ev['duration_sec'] >= float(min_duration_sec):
+                        events.append(ev)
                     active = None
         if active is not None:
-            events.append(self._finalize_event(active))
+            ev = self._finalize_event(active)
+            if ev['congestion_level'] == 2 or ev['duration_sec'] >= float(min_duration_sec):
+                events.append(ev)
         return events
 
     @staticmethod

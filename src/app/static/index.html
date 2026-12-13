@@ -133,13 +133,17 @@
           <span id="vidMeta" style="color:var(--muted);font-size:13px;"></span>
         </div>
         <div class="grid-kpi">
-          <div class="kpi"><div class="v" id="vPcu">0</div><div class="k">PCU trung bình</div></div>
-          <div class="kpi"><div class="v" id="vOcc">0%</div><div class="k">Độ phủ TB</div></div>
+          <div class="kpi"><div class="v" id="vCount">0</div><div class="k">Tổng xe đếm trong ROI</div></div>
+          <div class="kpi"><div class="v" id="vPcu">0</div><div class="k">PCU TB / Độ phủ</div></div>
           <div class="kpi"><div class="v" id="vSpd">0</div><div class="k">Tốc độ (h/s)</div></div>
           <div class="kpi"><div class="v" id="vFlow">0</div><div class="k">Lưu lượng (xe/p)</div></div>
         </div>
-        <div class="media-box"><video id="vidVis" controls></video></div>
-        <h4 style="margin:14px 0 4px;">Diễn biến độ phủ & trạng thái theo thời gian (bấm dòng sự kiện để tua video)</h4>
+        <div id="vClassBreak" style="font-size:13px;color:var(--muted);margin-bottom:10px;"></div>
+        <div class="media-box">
+          <video id="vidVis" controls playsinline preload="metadata"></video>
+          <div style="margin-top:6px;text-align:right;"><a id="vidDownload" href="#" download style="color:var(--accent);font-size:13px;">Tải video kết quả (.mp4)</a></div>
+        </div>
+        <h4 style="margin:14px 0 4px;">Diễn biến độ phủ & các đoạn đông đúc / kẹt xe cục bộ (bấm dòng sự kiện để tua video)</h4>
         <canvas id="timelineChart" width="800" height="180"></canvas>
         <table>
           <thead><tr><th>Bắt đầu (s)</th><th>Kết thúc (s)</th><th>Mức độ</th><th>PCU TB</th><th>Độ phủ</th><th>Xe dừng</th></tr></thead>
@@ -457,11 +461,19 @@ function renderVideoResult(d) {
   badge.className = 'badge lvl-' + d.overall_level;
   badge.textContent = LABELS[d.overall_level];
   document.getElementById('vidMeta').textContent = `${d.duration_sec}s • ${d.processed_frames} frames • ${d.tracker} • ${d.preset}`;
-  document.getElementById('vPcu').textContent = d.avg_pcu;
-  document.getElementById('vOcc').textContent = (d.avg_occupancy * 100).toFixed(1) + '%';
+  document.getElementById('vCount').textContent = d.unique_vehicles_in_roi ?? d.crossed_vehicles ?? 0;
+  document.getElementById('vPcu').textContent = `${d.avg_pcu} / ${(d.avg_occupancy * 100).toFixed(1)}%`;
   document.getElementById('vSpd').textContent = d.avg_speed_norm;
   document.getElementById('vFlow').textContent = d.avg_flow_per_min || 0;
-  document.getElementById('vidVis').src = d.output_url + '?t=' + Date.now();
+  const uc = d.unique_by_class || {};
+  document.getElementById('vClassBreak').textContent =
+    `Chi tiết xe đã đếm trong ROI: Xe máy: ${uc.motorbike || 0} • Ô tô: ${uc.car || 0} • Xe buýt: ${uc.bus || 0} • Xe tải: ${uc.truck || 0} (Qua vạch: ${d.crossed_vehicles || 0})`;
+  const vidEl = document.getElementById('vidVis');
+  const vUrl = d.output_url + '?t=' + Date.now();
+  vidEl.src = vUrl;
+  vidEl.load();
+  const dl = document.getElementById('vidDownload');
+  if (dl) dl.href = d.output_url;
   const tbody = document.getElementById('eventBody');
   tbody.innerHTML = (d.all_events || []).map(e => `<tr class="clickable" onclick="seekVideo(${e.start_sec})">
     <td>${e.start_sec}s</td><td>${e.end_sec}s</td>
